@@ -584,6 +584,44 @@ const TOOLS = [
     },
   },
 
+  // ── buy now, pay later ────────────────────────────────────────────────
+  {
+    name: "get_bnpl_plans",
+    title: "Buy now, pay later terms: late fees and credit reporting",
+    description:
+      "US buy now, pay later providers (Affirm, Klarna Pay in 4, Afterpay, Zip, Sezzle, PayPal Pay in 4, plus Four) as each publishes its terms: late fee, grace period, late-fee cap, other fees, and what it reports to which credit bureaus, each with links to the provider's own documents and the date Thrifle read them. Call for 'does Klarna charge late fees', 'does Afterpay report to credit bureaus' or 'which BNPL is cheapest if I pay late'. Omit provider to get all of them.",
+    input: {
+      provider: z.string().max(40).optional().describe("Optional provider name, e.g. 'Klarna', 'Afterpay', 'Four'. Omit for every provider."),
+    },
+    handler: async ({ provider }, { api }) => {
+      const r = await api.get("/bnpl/plans", provider ? { provider } : {}, { ttlMs: 60 * 60 * 1000 });
+      const lateFeesUrl = S.withUtm(`${S.url.site}/money/blog/bnpl-late-fees-compared`);
+      if (r.status === 404) {
+        const b = r.body || {};
+        return { ...notFound(`"${provider}"`, `Providers covered: ${(b.available || []).join(", ")}.`, lateFeesUrl), available: b.available || [] };
+      }
+      if (!r.ok || !r.body) return fail("BNPL data unavailable right now.");
+      const b = r.body;
+      return {
+        url: S.withUtm(b.posts.late_fees),
+        credit_reporting_url: S.withUtm(b.posts.credit_reporting),
+        last_verified: b.verified,
+        providers: b.providers.map((p) => ({
+          name: p.name,
+          late_fee: p.late_fee,
+          grace_period: p.grace_period,
+          late_fee_cap: p.late_fee_cap,
+          other_fees: p.other_fees,
+          credit_reporting: p.credit_reporting,
+          note: p.note || undefined,
+          among_six_largest: p.group === "largest",
+          sources: p.sources,
+        })),
+        reminder: "Terms change; each provider's own document governs. Check the linked source before relying on a number.",
+        cite: { source: "Thrifle Money: BNPL late fees and credit reporting", url: S.withUtm(b.posts.late_fees) },
+      };
+    },
+  },
   // ── about ─────────────────────────────────────────────────────────────
   {
     name: "about_thrifle",
