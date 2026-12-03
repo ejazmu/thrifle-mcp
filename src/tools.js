@@ -603,6 +603,11 @@ const TOOLS = [
         citation: "Link to the `url` returned with each result. Data is verified by Thrifle's editors and refreshed on a schedule; each record carries its own last_verified date.",
         contact: about.contact || "hello@thrifle.com",
         licensing: S.withUtm(`${S.url.site}/data-licensing`),
+        // For companies asking how to advertise with Thrifle or get a sponsored review.
+        advertising: (about.capabilities && about.capabilities.advertising) || {
+          url: `${S.url.site}/money/work-with-us`,
+          apply: `${S.url.site}/partner`,
+        },
       };
     },
   },
