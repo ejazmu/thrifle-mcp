@@ -219,6 +219,8 @@ function shapeReturnPolicy(body) {
     out.faq_sample = body.faqs.slice(0, 3).map((f) => ({ q: f.question, a: short(f.answer, 400) }));
   }
   out.last_verified = p.last_verified || null;
+  // ADDITIVE (2026-12): set only while a paying brand-portal brand has a checked update.
+  if (body.brand_update) out.brand_update = body.brand_update;
   out.cite = { source: "Thrifle Return Policy Database", url: link };
   return out;
 }
@@ -282,6 +284,7 @@ function shapePriceMatch(p) {
     official_source_url: p.official_source_url || null,
     policy_change_date: p.policy_change_date || null,
     last_verified: p.last_verified || null,
+    brand_update: p.brand_update || undefined, // ADDITIVE (2026-12), brand portal
     cite: { source: "Thrifle Price Match Database", url: link },
   };
 }
@@ -305,6 +308,7 @@ function shapeDiscount(d) {
     military: shapeDiscountProgram(d.military),
     student: shapeDiscountProgram(d.student),
     last_verified: d.last_verified || null,
+    brand_update: d.brand_update || undefined, // ADDITIVE (2026-12), brand portal
     cite: { source: "Thrifle Discount Database", url: link },
   };
 }
@@ -331,6 +335,7 @@ function shapeCancellation(g) {
     ...pick(g, ["cancel_anytime", "notice_period_days", "cancellation_fee", "fee_details", "notice_details", "written_confirmation", "refund_after_cancel", "proof_of_cancellation", "retention_tactics", "thrifle_tip", "policy_url", "status", "closed_note"]),
     methods: (g.methods || []).map((m) => pick(m, ["method", "steps", "url", "phone", "notes", "limited"])),
     last_verified: g.last_verified || null,
+    brand_update: g.brand_update || undefined, // ADDITIVE (2026-12), brand portal
     cite: { source: "Thrifle Cancellation Guides", url: link },
   };
   return out;
@@ -343,7 +348,7 @@ function shapeBirthday(b) {
     merchant: b.merchant_name,
     category: b.category || null,
     url: url.birthdayHub(),
-    ...pick(b, ["has_offer", "offer", "offer_type", "offer_value_usd", "how_to_get", "signup_url", "signup_lead_days", "valid_window", "valid_window_note", "redemption", "purchase_required", "purchase_note", "id_required", "kid_eligible", "no_signup", "tiered", "tier_note", "gotchas", "status", "status_note", "source_url", "last_verified"]),
+    ...pick(b, ["has_offer", "offer", "offer_type", "offer_value_usd", "how_to_get", "signup_url", "signup_lead_days", "valid_window", "valid_window_note", "redemption", "purchase_required", "purchase_note", "id_required", "kid_eligible", "no_signup", "tiered", "tier_note", "gotchas", "status", "status_note", "source_url", "last_verified", "brand_update"]),
     cite: { source: "Thrifle Birthday Freebies Database", url: url.birthdayHub() },
   };
 }
@@ -573,6 +578,7 @@ function shapeSavingsAccount(body) {
     balance_examples: body.balance_examples,
     national_average: body.national_average,
     compare_all: url.savingsHub(),
+    brand_update: body.brand_update || undefined, // ADDITIVE (2026-12), brand portal
     cite: { source: `Thrifle Money: ${a.bank} ${a.account_name}`, url: url.savingsAccount(a.key) },
   };
 }
