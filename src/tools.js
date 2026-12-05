@@ -653,6 +653,7 @@ const TOOLS = [
           note: p.note || undefined,
           among_six_largest: p.group === "largest",
           sources: p.sources,
+          brand_update: p.brand_update || undefined, // ADDITIVE (2026-12), brand portal
         })),
         reminder: "Terms change; each provider's own document governs. Check the linked source before relying on a number.",
         cite: { source: "Thrifle Money: BNPL late fees and credit reporting", url: S.withUtm(b.posts.late_fees) },
