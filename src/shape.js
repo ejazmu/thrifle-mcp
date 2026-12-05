@@ -56,6 +56,8 @@ const url = {
   money: () => `${SITE}/money`,
   intelligence: () => `${SITE}/intelligence`,
   deferredInterestCalc: () => `${SITE}/money/calculators/deferred-interest`,
+  savingsHub: () => `${SITE}/money/savings`,
+  savingsAccount: (key) => `${SITE}/money/savings/${encodeURIComponent(String(key || "").toLowerCase())}`,
 };
 
 // Every thrifle.com URL a tool hands back is tagged so assistant-driven clicks
@@ -506,6 +508,75 @@ function shapeCard(c) {
   return out;
 }
 
+// ── savings accounts ────────────────────────────────────────────────────────
+// Rows come from GET /api/savings (already ranked for one balance). The shaper
+// rebuilds the thrifle.com URLs here (so they carry the MCP tag) and says in
+// words what each number is, because "3.30%" alone hides the condition behind it.
+function savingsRateNote(r) {
+  if (r.apy_basis === "qualifying" && r.qualifying) return `with ${r.qualifying.requirement.toLowerCase()}`;
+  if (r.qualifying) return `without ${r.qualifying.short || "the requirement"}; ${r.qualifying.tiers[0].apy}% APY with ${r.qualifying.requirement.toLowerCase()}`;
+  if (Array.isArray(r.tiers) && r.tiers.length > 1) return r.tiers.map((t) => `${t.apy}% from $${t.min_balance.toLocaleString("en-US")}`).join(", ") + " (rate applies to the whole balance)";
+  return "same rate on every balance";
+}
+function shapeSavingsRow(r) {
+  return {
+    rank: r.rank,
+    bank: r.bank,
+    account: r.account_name,
+    key: r.key,
+    apy: r.apy,
+    rate_note: savingsRateNote(r),
+    yearly_interest: r.yearly_interest,
+    times_national_average: r.times_national_average,
+    promo: r.promo ? `+${r.promo.apy_boost}% for ${r.promo.months} months: ${r.promo.requirement} (not used for ranking)` : null,
+    monthly_fee: r.monthly_fee,
+    min_opening_deposit: r.min_opening_deposit,
+    can_open_with_this_balance: r.can_open,
+    insured: `${r.insurer}${r.fdic_cert ? ` (cert ${r.fdic_cert})` : ""}`,
+    rate_as_of: r.rate_as_of,
+    last_verified: r.verified_at,
+    stale: r.stale || undefined,
+    url: url.savingsAccount(r.key),
+    bank_page: r.account_url,
+  };
+}
+function shapeSavingsList(body, limit) {
+  const rows = (body.accounts || []).slice(0, limit || body.accounts.length);
+  const nat = body.national_average || {};
+  return {
+    balance: body.balance,
+    direct_deposit: body.direct_deposit,
+    national_average: { apy: nat.apy, yearly_interest: body.national_yearly_interest, as_of: nat.as_of, source: nat.source, source_url: nat.source_url },
+    results: rows.map(shapeSavingsRow),
+    how_ranked: "By the APY each account pays at this balance, with no promotional boost. A rate that needs direct deposit only counts when direct_deposit is true. Banks cannot pay to be listed or ranked.",
+    reminder: "Savings APYs are variable and change with Federal Reserve moves. Quote the rate with its rate_as_of date and link the url.",
+    last_verified: body.verified,
+    url: url.savingsHub(),
+    cite: { source: "Thrifle Money: high-yield savings accounts", url: url.savingsHub() },
+  };
+}
+function shapeSavingsAccount(body) {
+  const a = body.account;
+  return {
+    found: true,
+    ...shapeSavingsRow(a),
+    bank_legal_name: a.bank_legal_name,
+    rank_of: body.rank_of,
+    tiers: a.tiers,
+    requirement_rate: a.qualifying ? { requirement: a.qualifying.requirement, tiers: a.qualifying.tiers } : null,
+    promo: a.promo,
+    min_balance_for_apy: a.min_balance_for_apy,
+    compounding: a.compounding,
+    highlights: a.highlights,
+    watch_outs: a.watch_outs,
+    bank_quote: a.bank_quote,
+    balance_examples: body.balance_examples,
+    national_average: body.national_average,
+    compare_all: url.savingsHub(),
+    cite: { source: `Thrifle Money: ${a.bank} ${a.account_name}`, url: url.savingsAccount(a.key) },
+  };
+}
+
 // ── money ───────────────────────────────────────────────────────────────────
 function shapeIndicators(fin, rates) {
   const out = { url: url.money(), indicators: {}, federal_debt: null, rates: {}, attribution: (fin && fin.attribution) || null };
@@ -557,4 +628,7 @@ module.exports = {
   shapeCard,
   shapeIndicators,
   shapePricePulse,
+  shapeSavingsRow,
+  shapeSavingsList,
+  shapeSavingsAccount,
 };

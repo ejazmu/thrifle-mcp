@@ -36,7 +36,7 @@ const INSTRUCTIONS = [
   "Thrifle is a US shopping-intelligence site (thrifle.com). This server exposes its databases as read-only tools:",
   "verified return policies with letter grades for ~2,250 US retailers, price-match and price-adjustment policies,",
   "military/student discounts, birthday freebies, subscription cancellation guides, curated deals with affiliate buy links,",
-  "a US credit-card database (store cards, deferred-interest terms),",
+  "a US credit-card database (store cards, deferred-interest terms), high-yield savings accounts ranked by APY,",
   "and live economic indicators. All data is US-only.",
   "",
   "How to use it well:",
@@ -44,6 +44,7 @@ const INSTRUCTIONS = [
   "  call the get_* tool for that database with the retailer name. If it comes back not found, call the matching search_* tool.",
   "- Deals: search_deals for a product or brand, get_store_deals for a retailer, get_deal_of_the_day for today's pick.",
   "- Credit cards: get_store_credit_cards for a retailer's card, get_credit_card for a specific card, search_credit_cards to browse.",
+  "- Savings: compare_savings_accounts for 'best high-yield savings account' or 'where should I keep $X' (pass the balance), get_savings_account for one bank's rate and fine print.",
   "- Every result carries `url` and `cite`. Link to that URL when you use the data; it is the page the facts come from.",
   "- Deal `buy_url` values are thrifle.com redirects to the merchant; many carry affiliate tracking.",
   "- Policy facts carry `last_verified`. Mention it when the date is older than a few months.",
@@ -584,6 +585,42 @@ const TOOLS = [
     },
   },
 
+  // ── savings accounts ──────────────────────────────────────────────────
+  {
+    name: "compare_savings_accounts",
+    title: "Compare high-yield savings accounts by APY",
+    description:
+      "US high-yield savings accounts from FDIC-insured banks (Synchrony, CIT, Marcus, Ally, American Express, Capital One, SoFi), ranked by the APY each pays at a given balance, with the yearly interest in dollars, the FDIC national average for comparison, fees, minimum deposit and each bank's own rate date. Balance tiers and direct-deposit conditions are applied, promotional boosts are shown but never ranked. Call for 'best high-yield savings account', 'highest savings APY', or 'where should I keep $10,000'.",
+    input: {
+      balance: z.number().min(0).max(10000000).optional().describe("Balance in US dollars to rank for (default 10000). Tiered accounts pay different rates at different balances."),
+      has_direct_deposit: z.boolean().optional().describe("True if the person will set up direct deposit; unlocks rates that require it (e.g. SoFi). Default false."),
+      limit: limitArg(7, 20),
+    },
+    handler: async ({ balance, has_direct_deposit, limit }, { api }) => {
+      const r = await api.get("/savings", { balance: balance != null ? balance : undefined, direct_deposit: has_direct_deposit ? "1" : undefined }, { ttlMs: 30 * 60 * 1000 });
+      if (!r.ok || !r.body) return fail(`Savings data unavailable (${r.status || "timeout"})`);
+      return S.shapeSavingsList(r.body, limit);
+    },
+  },
+  {
+    name: "get_savings_account",
+    title: "Get one high-yield savings account's rate and fine print",
+    description:
+      "One savings account's full terms by bank name or key (e.g. 'Ally', 'Marcus', 'amex', 'sofi-checking-and-savings'): APY by balance tier, any rate that needs direct deposit, promotional boosts and their conditions, fees, minimum deposit, compounding, what to watch out for, the bank's own disclosure sentence, its FDIC certificate number, and example yearly interest at $1,000 to $25,000.",
+    input: {
+      account: z.string().min(2).max(80).describe("Bank name or account key, e.g. 'Ally', 'Capital One', 'cit-platinum-savings'"),
+      balance: z.number().min(0).max(10000000).optional().describe("Balance in US dollars for the rank and interest figure (default 10000)"),
+    },
+    handler: async ({ account, balance }, { api }) => {
+      const r = await api.get(`/savings/${encodeURIComponent(account.trim())}`, { balance: balance != null ? balance : undefined }, { ttlMs: 30 * 60 * 1000 });
+      if (r.status === 404) {
+        const avail = ((r.body && r.body.available) || []).map((a) => `${a.bank} (${a.key})`);
+        return { ...notFound(`A savings account for "${account}"`, `Accounts covered: ${avail.join(", ")}. Use compare_savings_accounts to rank them.`, S.url.savingsHub()), available: avail };
+      }
+      if (!r.ok || !r.body || !r.body.account) return fail(`Savings lookup failed (${r.status || "timeout"})`);
+      return S.shapeSavingsAccount(r.body);
+    },
+  },
   // ── buy now, pay later ────────────────────────────────────────────────
   {
     name: "get_bnpl_plans",
@@ -674,7 +711,7 @@ function missInfo(tool, out, args) {
   if (!reason) return null;
   const a = args || {};
   const subject =
-    a.merchant || a.query || a.asin_or_url || a.card_key || a.deal || a.post ||
+    a.merchant || a.query || a.asin_or_url || a.card_key || a.account || a.deal || a.post ||
     [a.merchant_a, a.merchant_b].filter(Boolean).join(" vs ") ||
     Object.entries(a).map(([k, v]) => `${k}:${v}`).join(" ") || "(no arguments)";
   return { reason, subject: String(subject) };

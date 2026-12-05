@@ -6,7 +6,7 @@
 https://api.thrifle.com/api/mcp
 ```
 
-No auth. No signup. 24 tools. Every answer links to the thrifle.com page it comes from.
+No auth. No signup. 27 tools. Every answer links to the thrifle.com page it comes from.
 
 [![Install in VS Code](https://img.shields.io/badge/VS_Code-Install_Thrifle_MCP-0098FF?style=flat-square&logo=visualstudiocode&logoColor=white)](https://vscode.dev/redirect/mcp/install?name=thrifle&config=%7B%22type%22%3A%22http%22%2C%22url%22%3A%22https%3A%2F%2Fapi.thrifle.com%2Fapi%2Fmcp%22%7D)
 [![Add to Cursor](https://img.shields.io/badge/Cursor-Add_Thrifle_MCP-000000?style=flat-square&logo=cursor&logoColor=white)](https://cursor.com/install-mcp?name=thrifle&config=eyJ1cmwiOiJodHRwczovL2FwaS50aHJpZmxlLmNvbS9hcGkvbWNwIn0=)
@@ -29,6 +29,7 @@ No auth. No signup. 24 tools. Every answer links to the thrifle.com page it come
 | `predict_amazon_price` | Should I buy this Amazon product now or wait? |
 | `search_credit_cards` · `get_credit_card` · `get_store_credit_cards` | Does the Lowe's card use deferred interest? |
 | `get_money_monitor` · `get_price_pulse` | What is the average credit-card APR right now? |
+| `compare_savings_accounts` · `get_savings_account` | Where should I keep $10,000 for the best savings rate? |
 | `check_product_recalls` | Has this product been recalled? |
 | `about_thrifle` | What is Thrifle and what does it cover? |
 
